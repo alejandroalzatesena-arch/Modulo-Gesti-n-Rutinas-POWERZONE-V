@@ -1,0 +1,88 @@
+// Prisma Schema - PowerZone
+// Modelos de datos para el Módulo de Gestión de Rutinas
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// Modelo: Usuario (base para Entrenador y Cliente)
+// ============================================================
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   // "ENTRENADOR" | "CLIENTE"
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones
+  createdRoutines Routine[]        @relation("TrainerRoutines")
+  assignments     Assignment[]     @relation("ClientAssignments")
+}
+
+// ============================================================
+// Modelo: Rutina
+// ============================================================
+model Routine {
+  id          String   @id @default(uuid())
+  name        String
+  objective   String   // "GANANCIA_MUSCULAR" | "PERDIDA_PESO" | "RESISTENCIA" | "FLEXIBILIDAD" | "REHABILITACION"
+  description String
+  duration    Int      // duración en semanas
+  level       String   // "PRINCIPIANTE" | "INTERMEDIO" | "AVANZADO"
+  status      String   @default("ACTIVA") // "ACTIVA" | "INACTIVA" | "BORRADOR"
+  trainerId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relaciones
+  trainer     User         @relation("TrainerRoutines", fields: [trainerId], references: [id])
+  exercises   Exercise[]
+  assignments Assignment[]
+}
+
+// ============================================================
+// Modelo: Ejercicio
+// ============================================================
+model Exercise {
+  id          String @id @default(uuid())
+  name        String
+  sets        Int
+  reps        String   // "10-12", "8-10", etc.
+  weight      String?  // peso recomendado
+  restTime    Int      // tiempo de descanso en segundos
+  notes       String?
+  order       Int      // orden del ejercicio en la rutina
+  routineId   String
+
+  // Relaciones
+  routine Routine @relation(fields: [routineId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// Modelo: Asignación de Rutina
+// ============================================================
+model Assignment {
+  id         String   @id @default(uuid())
+  routineId  String
+  clientId   String
+  startDate  DateTime @default(now())
+  endDate    DateTime?
+  status     String   @default("ACTIVA") // "ACTIVA" | "COMPLETADA" | "CANCELADA"
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relaciones
+  routine Routine @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  client  User    @relation("ClientAssignments", fields: [clientId], references: [id])
+
+  @@unique([routineId, clientId])
+}
